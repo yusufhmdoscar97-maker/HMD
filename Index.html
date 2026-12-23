@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Osmanlı Milyoneri — Kim Osmanlı Olmak İster?</title>
+  <style>
+    :root {
+      --bg-deep: #020617;
+      --bg-mid: #0a1947;
+      --gold: #f5c85c;
+      --gold-bright: #fde68a;
+      --cyan: #67e8f9;
+      --panel: rgba(4, 12, 34, 0.92);
+      --border-gold: rgba(245, 200, 92, 0.42);
+      --text-main: #f8fafc;
+      --text-muted: #bfdbfe;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Studio Backdrop */
+    #studio-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #193b9c 0%, #09163d 48%, #020510 100%);
+      transition: background 0.35s ease;
+    }
+
+    body[data-preset="gold"] #studio-bg {
+      background: radial-gradient(circle at 50% 42%, #5c3a09 0%, #1d1407 52%, #050402 100%);
+    }
+
+    body[data-preset="minimal"] #studio-bg {
+      background: #030712;
+    }
+
+    .studio-rings {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(115vw, 1120px);
+      height: min(115vw, 1120px);
+      transform: translate(-50%, -50%);
+      opacity: 0.72;
+      transition: opacity 0.35s ease;
+    }
+
+    .studio-watermark {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      width: min(62vw, 540px);
+      height: min(62vw, 540px);
+      transform: translate(-50%, -50%);
+      opacity: 0.065;
+      filter: blur(0.4px);
+      transition: opacity 0.35s ease;
+    }
+
+    body[data-preset="minimal"] .studio-rings,
+    body[data-preset="minimal"] .studio-watermark { opacity: 0.03; }
+
+    .studio-spotlight {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      width: min(92vw, 920px);
+      height: min(72vh, 580px);
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, rgba(2, 6, 23, 0.86) 0%, rgba(15, 39, 108, 0.22) 65%, transparent 100%);
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(2, 6, 23, 0.9);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(245, 200, 92, 0.25);
+    }
+
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.06em; color: var(--gold-bright); }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .btn {
+      border: 1px solid var(--border-gold);
+      background: rgba(10, 25, 71, 0.88);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--gold-bright); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .btn-gold {
+      background: linear-gradient(90deg, #d97706, #facc15, #d97706);
+      color: #090d1a;
+      border-color: var(--gold-bright);
+      font-weight: 800;
+    }
+
+    .btn-mode-active {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #6ee7b7;
+      color: #d1fae5;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.96);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+    #toast.show { opacity: 1; }
+
+    /* Layout */
+    main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border-gold);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Lobby */
+    .lobby { max-width: 820px; width: 100%; margin: 0 auto; padding: 32px 24px; text-align: center; }
+    .emblem-wrap { width: 192px; height: 192px; margin: 0 auto 18px; }
+    .lobby h2 { margin: 0 0 10px; font-size: clamp(22px, 3.6vw, 34px); color: var(--gold-bright); }
+    .lobby p { margin: 0 auto 22px; max-width: 640px; color: var(--text-muted); line-height: 1.6; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+    .stat-card {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(147, 197, 253, 0.25);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .stat-label { font-size: 12px; color: #93c5fd; }
+    .stat-value { font-size: 20px; font-weight: 800; color: var(--gold); margin-top: 4px; }
+
+    /* Game Grid */
+    .game-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(260px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .game-grid { grid-template-columns: 1fr; }
+    }
+
+    .stage-col { display: flex; flex-direction: column; gap: 14px; }
+
+    .top-bar {
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .lifelines { display: flex; flex-wrap: wrap; gap: 8px; }
+    .right-meta { display: flex; align-items: center; gap: 10px; }
+
+    #lifelineBox {
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: rgba(12, 34, 96, 0.92);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      font-size: 14px;
+    }
+
+    .question-box {
+      padding: 24px;
+      background: linear-gradient(180deg, rgba(16, 40, 108, 0.95), rgba(4, 12, 36, 0.98));
+      border: 1.5px solid var(--gold);
+      border-radius: 24px;
+    }
+    .q-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; font-weight: 700; color: var(--gold); }
+    .q-text { margin: 0; font-size: clamp(18px, 2.4vw, 25px); line-height: 1.4; }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+
+    .opt-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 15px 16px;
+      border-radius: 18px;
+      border: 1.5px solid rgba(147, 197, 253, 0.35);
+      background: linear-gradient(90deg, rgba(7, 20, 62, 0.95), rgba(17, 45, 118, 0.9), rgba(7, 20, 62, 0.95));
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .opt-btn:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-1px); }
+    .opt-btn:disabled { cursor: default; }
+    .opt-btn.eliminated { opacity: 0.22; pointer-events: none; }
+    .opt-btn.selected { background: linear-gradient(90deg, #92400e, #d97706, #92400e); border-color: var(--gold-bright); }
+    .opt-btn.correct { background: linear-gradient(90deg, #065f46, #10b981, #065f46); border-color: #6ee7b7; }
+    .opt-btn.wrong { background: linear-gradient(90deg, #991b1b, #ef4444, #991b1b); border-color: #fca5a5; }
+
+    .opt-key {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: rgba(245, 200, 92, 0.18);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .lock-bar {
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Story Card */
+    .story-card {
+      padding: 20px 22px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(180deg, rgba(13, 32, 86, 0.96), rgba(3, 9, 26, 0.98));
+    }
+    .story-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .badge-ok { background: rgba(16, 185, 129, 0.2); border: 1px solid #34d399; color: #a7f3d0; }
+    .badge-bad { background: rgba(239, 68, 68, 0.2); border: 1px solid #f87171; color: #fecaca; }
+    .story-text { margin: 0 0 12px; font-size: 15px; line-height: 1.65; color: #fef9c3; }
+    .story-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .story-tag { font-size: 12px; padding: 5px 10px; border-radius: 10px; background: rgba(2, 6, 23, 0.75); border: 1px solid rgba(245, 200, 92, 0.3); color: var(--text-muted); }
+    .story-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid rgba(245, 200, 92, 0.22); padding-top: 12px; }
+
+    /* Prize Ladder */
+    .ladder { padding: 18px; }
+    .ladder-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid rgba(245, 200, 92, 0.25); font-size: 13px; font-weight: 800; color: var(--gold); }
+    .ladder-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 4px; }
+    .ladder-item { display: flex; justify-content: space-between; padding: 7px 11px; border-radius: 10px; font-size: 13px; color: var(--text-muted); }
+    .ladder-item.safe { color: var(--gold-bright); font-weight: 700; }
+    .ladder-item.cleared { color: #34d399; }
+    .ladder-item.active { background: linear-gradient(90deg, #d97706, #facc15); color: #090d1a; font-weight: 800; }
+
+    /* End Screen */
+    .end-box { max-width: 640px; width: 100%; margin: 0 auto; padding: 36px 24px; text-align: center; }
+    .prize-big { font-size: clamp(32px, 6vw, 52px); font-weight: 900; color: var(--gold-bright); margin: 14px 0 22px; }
+
+    footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid rgba(147, 197, 253, 0.16);
+      background: rgba(2, 6, 23, 0.88);
+      padding: 10px 16px;
+      font-size: 12px;
+      color: #93c5fd;
+    }
+    .footer-inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  </style>
+</head>
+<body data-preset="classic">
+  <!-- Studio Backdrop & Emblem Watermark -->
+  <div id="studio-bg" aria-hidden="true">
+    <div class="studio-spotlight"></div>
+    <svg class="studio-rings" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="500" cy="500" r="190" fill="none" stroke="rgba(103,232,249,0.28)" stroke-width="2" />
+      <circle cx="500" cy="500" r="295" fill="none" stroke="rgba(245,200,92,0.22)" stroke-width="1.5" stroke-dasharray="14 10" />
+      <circle cx="500" cy="500" r="395" fill="none" stroke="rgba(96,165,250,0.34)" stroke-width="2" />
+      <circle cx="500" cy="500" r="482" fill="none" stroke="rgba(245,200,92,0.26)" stroke-width="1.5" />
+    </svg>
+    <svg class="studio-watermark" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="200" cy="200" r="188" fill="none" stroke="#fde68a" stroke-width="8" />
+      <circle cx="200" cy="200" r="146" fill="none" stroke="#67e8f9" stroke-width="5" />
+      <g stroke="#f5c85c" stroke-width="3" fill="none">
+        <ellipse cx="200" cy="200" rx="134" ry="42" transform="rotate(0 200 200)" />
+        <ellipse cx="200" cy="200" rx="134" ry="42" transform="rotate(45 200 200)" />
+        <ellipse cx="200" cy="200" rx="134" ry="42" transform="rotate(90 200 200)" />
+        <ellipse cx="200" cy="200" rx="134" ry="42" transform="rotate(135 200 200)" />
+      </g>
+      <text x="200" y="214" text-anchor="middle" fill="#fde68a" font-size="42" font-weight="900">1.000.000</text>
+    </svg>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <svg width="46" height="46" viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="94" fill="#18225c" stroke="#f5c85c" stroke-width="8" />
+          <circle cx="100" cy="100" r="68" fill="none" stroke="#67e8f9" stroke-width="4" />
+          <text x="100" y="114" text-anchor="middle" fill="#fde68a" font-size="44" font-weight="800">1M</text>
+        </svg>
+        <div>
+          <div class="brand-title">OSMANLI MİLYONERİ</div>
+          <div class="brand-sub">Süresiz Stüdyo • 120 Özgün Soru • <span id="poolStatus">Hazırlanıyor...</span></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="btnMode" type="button" class="btn" aria-pressed="false">♾️ Mod: Normal</button>
+        <button id="btnPreset" type="button" class="btn">📺 Sahne: Logo Sahne</button>
+        <button id="btnSound" type="button" class="btn">🔊 Ses Açık</button>
+        <button id="btnStoryVoice" type="button" class="btn btn-mode-active" aria-pressed="true">🗣️ Hikaye Sesi: Açık</button>
+        <button id="btnStopVoice" type="button" class="btn">⏹ Durdur</button>
+        <button id="btnResetPool" type="button" class="btn">↻ Havuzu Sıfırla</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <main>
+    <!-- Start / Lobby Screen -->
+    <section id="lobbyScreen" class="panel lobby">
+      <div class="emblem-wrap">
+        <svg viewBox="0 0 400 400" width="100%" height="100%" role="img" aria-label="Osmanlı Milyoneri Amblemi">
+          <defs>
+            <radialGradient id="medGrad" cx="50%" cy="48%" r="54%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45" />
+              <stop offset="52%" stop-color="#1d3580" />
+              <stop offset="100%" stop-color="#11183b" />
+            </radialGradient>
+          </defs>
+          <circle cx="200" cy="200" r="188" fill="url(#medGrad)" stroke="#f5c85c" stroke-width="8" />
+          <circle cx="200" cy="200" r="146" fill="none" stroke="#67e8f9" stroke-width="5" />
+          <g stroke="#f5c85c" stroke-width="3" fill="none" opacity="0.85">
+            <ellipse cx="200" cy="200" rx="134" ry="42" transform="rotate(0 200 200)" />
+            <ellipse cx="200" cy="200" rx="134" ry="42" transform="rotate(45 200 200)" />
+            <ellipse cx="200" cy="200" rx="134" ry="42" transform="rotate(90 200 200)" />
+            <ellipse cx="200" cy="200" rx="134" ry="42" transform="rotate(135 200 200)" />
+          </g>
+          <rect x="76" y="156" width="248" height="88" rx="22" fill="rgba(4,10,28,0.88)" stroke="#fde68a" stroke-width="3" />
+          <text x="200" y="201" text-anchor="middle" fill="#fde68a" font-size="34" font-weight="900" letter-spacing="2">1.000.000</text>
+          <text x="200" y="229" text-anchor="middle" fill="#67e8f9" font-size="14" font-weight="800" letter-spacing="3">OSMANLI MİLYONERİ</text>
+        </svg>
+      </div>
+      <h2>Kim Osmanlı Olmak İster?</h2>
+      <p>
+        Süre baskısı olmadan 12 basamaklı Osmanlı tarihi yolculuğuna çıkın. Her yanıttan sonra otomatik geçiş durur ve
+        <strong>Sorunun Hikayesi</strong> kartı açılır. <strong>Mod</strong> tuşuyla tüm jokerleri sınırsız yapabilirsiniz.
+      </p>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Özgün Havuz</div><div id="statTotal" class="stat-value">120</div></div>
+        <div class="stat-card"><div class="stat-label">Görülmemiş</div><div id="statUnseen" class="stat-value">120</div></div>
+        <div class="stat-card"><div class="stat-label">Barajlar</div><div class="stat-value">5K • 125K</div></div>
+        <div class="stat-card"><div class="stat-label">Jokerler</div><div class="stat-value">4 Adet</div></div>
+      </div>
+      <button id="btnStart" type="button" class="btn btn-gold" style="padding: 15px 34px; font-size: 17px; border-radius: 16px;">
+        ▶ Oyuna Başla
+      </button>
+    </section>
+
+    <!-- Game Screen -->
+    <section id="gameScreen" class="game-grid hidden">
+      <div class="stage-col">
+        <div class="panel top-bar">
+          <div class="lifelines">
+            <button id="ll5050" type="button" class="btn">50:50</button>
+            <button id="llPhone" type="button" class="btn">📞 Telefon</button>
+            <button id="llAudience" type="button" class="btn">👥 Cumhur %</button>
+            <button id="llSwitch" type="button" class="btn">🔁 Değiştir</button>
+          </div>
+          <div class="right-meta">
+            <button id="btnWalk" type="button" class="btn">Çekil</button>
+          </div>
+        </div>
+
+        <div id="lifelineBox" class="hidden"></div>
+
+        <div class="question-box">
+          <div class="q-meta">
+            <span id="qMeta">Soru 1 / 12</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button id="btnReadQuestion" type="button" class="btn" style="padding:4px 10px;font-size:12px;">🔊 Soruyu Oku</button>
+              <span id="qPrize">1.000 ₺</span>
+            </div>
+          </div>
+          <h2 id="qText" class="q-text">Soru yükleniyor...</h2>
+        </div>
+
+        <div id="optionsGrid" class="options-grid">
+          <button type="button" class="opt-btn" data-idx="0"><span class="opt-key">A</span><span class="opt-label"></span></button>
+          <button type="button" class="opt-btn" data-idx="1"><span class="opt-key">B</span><span class="opt-label"></span></button>
+          <button type="button" class="opt-btn" data-idx="2"><span class="opt-key">C</span><span class="opt-label"></span></button>
+          <button type="button" class="opt-btn" data-idx="3"><span class="opt-key">D</span><span class="opt-label"></span></button>
+        </div>
+
+        <div id="lockBar" class="panel lock-bar hidden">
+          <div>
+            <div style="font-weight: 800; color: var(--gold-bright);">Son kararınız mı?</div>
+            <div id="lockSub" style="font-size: 12px; color: var(--text-muted);">Onaylamak için Kilitle veya Enter tuşuna basın.</div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button id="btnCancelLock" type="button" class="btn">Vazgeç</button>
+            <button id="btnConfirmLock" type="button" class="btn btn-gold">✓ Kilitle</button>
+          </div>
+        </div>
+
+        <article id="storyCard" class="panel story-card hidden" aria-live="polite">
+          <div class="story-head">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <strong style="color: var(--gold-bright); font-size: 14px;">📜 SORUNUN HİKAYESİ</strong>
+              <span id="storyBadge" class="badge badge-ok">Doğru</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button id="btnReadStory" type="button" class="btn" style="padding: 5px 10px; font-size: 12px;">🔊 Hikayeyi Oku</button>
+              <button id="btnToggleStory" type="button" class="btn" style="padding: 5px 10px; font-size: 12px;">Gizle</button>
+            </div>
+          </div>
+          <div id="storyBody">
+            <p id="storyText" class="story-text"></p>
+            <div id="storyTags" class="story-tags"></div>
+          </div>
+          <div class="story-foot">
+            <span style="font-size: 12px; color: var(--text-muted);">Süresiz akış • Sonraki soruya geçmek için tıklayın.</span>
+            <button id="btnNext" type="button" class="btn btn-gold">Sonraki Soru →</button>
+          </div>
+        </article>
+      </div>
+
+      <aside class="panel ladder">
+        <div class="ladder-head">
+          <span>ÖDÜL MERDİVENİ</span>
+          <span id="safeText" style="color: #34d399;">Baraj: 0 ₺</span>
+        </div>
+        <ul id="ladderList" class="ladder-list"></ul>
+      </aside>
+    </section>
+
+    <!-- End Screen -->
+    <section id="endScreen" class="panel end-box hidden">
+      <div id="endBadge" class="badge badge-ok" style="display: inline-block;">SONUÇ</div>
+      <h2 id="endTitle" style="margin: 12px 0 6px; color: var(--gold-bright); font-size: 30px;">Yarışma Tamamlandı</h2>
+      <p id="endReason" style="margin: 0; color: var(--text-muted);"></p>
+      <div id="endPrize" class="prize-big">0 ₺</div>
+      <button id="btnAgain" type="button" class="btn btn-gold" style="padding: 14px 28px; font-size: 16px;">↻ Yeni Yarışma</button>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span id="diagPool">Havuz: 120/120</span>
+      <span id="diagStorage">Depolama: Kontrol ediliyor</span>
+      <span id="diagVoice">Ses/TTS: Kontrol ediliyor</span>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const LADDER = [
+        { label: '1.000 ₺', amount: 1000, safe: false },
+        { label: '2.000 ₺', amount: 2000, safe: false },
+        { label: '3.000 ₺', amount: 3000, safe: false },
+        { label: '5.000 ₺', amount: 5000, safe: true },
+        { label: '10.000 ₺', amount: 10000, safe: false },
+        { label: '20.000 ₺', amount: 20000, safe: false },
+        { label: '40.000 ₺', amount: 40000, safe: false },
+        { label: '125.000 ₺', amount: 125000, safe: true },
+        { label: '250.000 ₺', amount: 250000, safe: false },
+        { label: '500.000 ₺', amount: 500000, safe: false },
+        { label: '750.000 ₺', amount: 750000, safe: false },
+        { label: '1.000.000 ₺', amount: 1000000, safe: true }
+      ];
+
+      const PRESETS = [
+        { id: 'classic', label: 'Logo Sahne' },
+        { id: 'gold', label: 'Altın Edisyon' },
+        { id: 'minimal', label: 'Sade' }
+      ];
+
+      const KEYS = {
+        seen: 'osmanli_milyoner_clean_seen_v1',
+        mode: 'osmanli_milyoner_clean_mode_v1',
+        preset: 'osmanli_milyoner_clean_preset_v1',
+        sound: 'osmanli_milyoner_clean_sound_v1',
+        voice: 'osmanli_milyoner_clean_voice_v1'
+      };
+
+      const $ = (id) => {
+        try { return document.getElementById(id); } catch { return null; }
+      };
+
+      const SafeStorage = (() => {
+        const mem = new Map();
+        let ok = false;
+        try {
+          window.localStorage.setItem('__om_clean_t__', '1');
+          window.localStorage.removeItem('__om_clean_t__');
+          ok = true;
+        } catch { ok = false; }
+
+        return {
+          get ok() { return ok; },
+          get(k) {
+            try { return ok ? window.localStorage.getItem(k) : (mem.has(k) ? mem.get(k) : null); }
+            catch { return mem.has(k) ? mem.get(k) : null; }
+          },
+          set(k, v) {
+            const val = String(v);
+            mem.set(k, val);
+            try { if (ok) window.localStorage.setItem(k, val); } catch {}
+          }
+        };
+      })();
+
+      function toast(msg) {
+        const t = $('toast');
+        if (!t) return;
+        t.textContent = String(msg || '');
+        t.classList.add('show');
+        clearTimeout(state.toastId);
+        state.toastId = setTimeout(() => {
+          if (t) t.classList.remove('show');
+        }, 2500);
+      }
+
+      const AudioFX = (() => {
+        let ctx = null;
+        let enabled = SafeStorage.get(KEYS.sound) !== 'off';
+        let status = 'SFX Hazır';
+
+        function ensureContext() {
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) {
+              status = 'SFX Desteklenmiyor';
+              return null;
+            }
+            if (!ctx) ctx = new AC();
+            if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+              ctx.resume().then(() => {
+                status = 'SFX Aktif';
+                updateDiag();
+              }).catch(() => {
+                status = 'SFX Kilitli';
+                updateDiag();
+              });
+            } else if (ctx.state === 'running') {
+              status = 'SFX Aktif';
+            }
+            return ctx;
+          } catch {
+            status = 'SFX Engelli';
+            return null;
+          }
+        }
+
+        function play(freq, dur, type, gainVal, delay = 0) {
+          if (!enabled) return;
+          try {
+            const active = ensureContext();
+            if (!active) return;
+            const t = active.currentTime + delay;
+            const osc = active.createOscillator();
+            const g = active.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(gainVal, t + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            osc.connect(g);
+            g.connect(active.destination);
+            osc.start(t);
+            osc.stop(t + dur + 0.02);
+          } catch {}
+        }
+
+        return {
+          unlock() { ensureContext(); },
+          isEnabled: () => enabled,
+          getStatus: () => (enabled ? status : 'SFX Kapalı'),
+          toggle() {
+            enabled = !enabled;
+            SafeStorage.set(KEYS.sound, enabled ? 'on' : 'off');
+            if (enabled) {
+              ensureContext();
+              play(587, 0.12, 'triangle', 0.05);
+            }
+            updateDiag();
+            return enabled;
+          },
+          click() { play(520, 0.06, 'triangle', 0.035); },
+          lock() { play(330, 0.14, 'sawtooth', 0.04); play(440, 0.16, 'triangle', 0.04, 0.07); },
+          correct() { play(523, 0.12, 'triangle', 0.06, 0); play(659, 0.12, 'triangle', 0.06, 0.09); play(784, 0.25, 'triangle', 0.07, 0.18); },
+          wrong() { play(220, 0.22, 'sawtooth', 0.06, 0); play(165, 0.3, 'sawtooth', 0.06, 0.14); },
+          joker() { play(620, 0.08, 'sine', 0.045, 0); play(920, 0.12, 'sine', 0.045, 0.07); },
+          fanfare() {
+            play(523.25, 0.14, 'triangle', 0.065, 0);
+            play(659.25, 0.14, 'triangle', 0.065, 0.12);
+            play(783.99, 0.16, 'triangle', 0.07, 0.24);
+            play(1046.5, 0.42, 'triangle', 0.08, 0.38);
+          }
+        };
+      })();
+
+      const VoiceFX = (() => {
+        const supported = typeof window !== 'undefined' &&
+          'speechSynthesis' in window &&
+          typeof window.SpeechSynthesisUtterance === 'function';
+        let autoStory = SafeStorage.get(KEYS.voice) !== 'off';
+        let selectedVoice = null;
+        let lastError = '';
+
+        function pickVoice() {
+          if (!supported) return null;
+          try {
+            const voices = window.speechSynthesis.getVoices() || [];
+            selectedVoice =
+              voices.find((v) => /tr[-_]?TR/i.test(v.lang)) ||
+              voices.find((v) => /^tr/i.test(v.lang)) ||
+              null;
+            return selectedVoice;
+          } catch {
+            return null;
+          }
+        }
+
+        function stop() {
+          if (!supported) return;
+          try { window.speechSynthesis.cancel(); } catch {}
+        }
+
+        function speak(text, { force = false, rate = 0.98 } = {}) {
+          const clean = String(text || '').trim();
+          if (!clean) return false;
+          if (!force && !autoStory) return false;
+          if (!supported) {
+            lastError = 'TTS Yok';
+            updateDiag();
+            if (force) toast('Bu ortamda sesli okuma desteklenmiyor.');
+            return false;
+          }
+          stop();
+          try {
+            const utter = new window.SpeechSynthesisUtterance(clean);
+            const voice = selectedVoice || pickVoice();
+            if (voice) utter.voice = voice;
+            utter.lang = voice && voice.lang ? voice.lang : 'tr-TR';
+            utter.rate = rate;
+            utter.onerror = (ev) => {
+              const code = ev && ev.error ? ev.error : 'engelli';
+              lastError = code === 'not-allowed' ? 'TTS İzin Engeli' : `TTS: ${code}`;
+              updateDiag();
+              if (force) toast('Tarayıcı sesli okumayı engelledi.');
+            };
+            utter.onstart = () => {
+              lastError = '';
+              updateDiag();
+            };
+            window.speechSynthesis.speak(utter);
+            return true;
+          } catch {
+            lastError = 'TTS Engelli';
+            updateDiag();
+            if (force) toast('Sesli okuma başlatılamadı.');
+            return false;
+          }
+        }
+
+        if (supported) {
+          pickVoice();
+          try {
+            window.speechSynthesis.addEventListener('voiceschanged', () => {
+              pickVoice();
+              updateDiag();
+            });
+          } catch {}
+        }
+
+        return {
+          isAutoStory: () => autoStory,
+          toggleAutoStory() {
+            autoStory = !autoStory;
+            SafeStorage.set(KEYS.voice, autoStory ? 'on' : 'off');
+            if (!autoStory) stop();
+            updateVoiceBtn();
+            updateDiag();
+            return autoStory;
+          },
+          speakQuestion(qObj) {
+            if (!qObj) return false;
+            const opts = Array.isArray(qObj.o)
+              ? ` Şıklar: A, ${qObj.o[0]}. B, ${qObj.o[1]}. C, ${qObj.o[2]}. D, ${qObj.o[3]}.`
+              : '';
+            return speak(`${qObj.q}${opts}`, { force: true, rate: 1.0 });
+          },
+          speakStory(storyText, { auto = false } = {}) {
+            return speak(storyText, { force: !auto, rate: 0.96 });
+          },
+          stop,
+          getStatus() {
+            if (!supported) return 'TTS: Yok';
+            if (lastError) return lastError;
+            const tag = selectedVoice && selectedVoice.lang ? selectedVoice.lang : 'tr-TR';
+            return `TTS: ${tag} (${autoStory ? 'Oto' : 'Kapalı'})`;
+          }
+        };
+      })();
+
+      function buildQuestionPool() {
+        const seeds = [
+          { q: 'Osmanlı Devleti hangi yılda Söğüt çevresinde beylik olarak kurulmuştur?', o: ['1299', '1326', '1362', '1402'], a: 0, tier: 1, era: 'Kuruluş', year: '1299', figure: 'Osman Gazi', story: 'Osman Gazi liderliğindeki uç beyliği 1299’da bağımsızlığını pekiştirerek cihan devletinin temelini attı.' },
+          { q: 'Bursa hangi padişah döneminde Osmanlı başkenti yapılmıştır?', o: ['Osman Gazi', 'Orhan Gazi', 'I. Murad', 'Yıldırım Bayezid'], a: 1, tier: 1, era: 'Kuruluş', year: '1326', figure: 'Orhan Gazi', story: 'Orhan Gazi döneminde fethedilen Bursa, ilk divan teşkilatı ve vakıf külliyeleriyle merkez oldu.' },
+          { q: 'Edirne’nin fethinden sonra rumeli geçişlerini güçlendiren padişah kimdir?', o: ['I. Murad', 'I. Bayezid', 'I. Mehmed', 'II. Murad'], a: 0, tier: 1, era: 'Kuruluş', year: '1363', figure: 'I. Murad', story: 'Edirne’nin merkez yapılmasıyla Rumeli fetihleri hızlandı ve Yeniçeri Ocağı’nın temelleri atıldı.' },
+          { q: 'Ankara Muharebesi hangi yılda gerçekleşmiştir?', o: ['1396', '1402', '1421', '1444'], a: 1, tier: 1, era: 'Kuruluş', year: '1402', figure: 'Yıldırım Bayezid', story: '1402 Ankara Muharebesi’nin ardından Fetret Devri başladı ve Anadolu beyliklerinin bir kısmı yeniden ayrıldı.' },
+          { q: 'İstanbul’u fetheden Osmanlı padişahı kimdir?', o: ['Yavuz Sultan Selim', 'Kanuni Sultan Süleyman', 'II. Mehmed (Fatih)', 'II. Bayezid'], a: 2, tier: 1, era: 'Yükselme', year: '1453', figure: 'Fatih Sultan Mehmed', story: '29 Mayıs 1453’te gerçekleşen fetihle Bizans sona erdi ve Osmanlı imparatorluk aşamasına geçti.' },
+          { q: 'Çaldıran Muharebesi hangi yılda yapılmıştır?', o: ['1514', '1516', '1517', '1526'], a: 0, tier: 1, era: 'Yükselme', year: '1514', figure: 'Yavuz Sultan Selim', story: 'Yavuz Sultan Selim’in Çaldıran zaferi Doğu Anadolu ve İran sınırındaki dengeleri değiştirdi.' },
+          { q: 'Halifelik hangi seferin ardından Osmanlılara geçmiştir?', o: ['Mercidabık', 'Ridaniye', 'Mohaç', 'Varna'], a: 1, tier: 1, era: 'Yükselme', year: '1517', figure: 'Yavuz Sultan Selim', story: 'Mısır’ın fethi ve Ridaniye zaferinin ardından kutsal emanetler ve halifelik İstanbul’a taşındı.' },
+          { q: 'Preveze Deniz Zaferi’nin komutanı kimdir?', o: ['Piri Reis', 'Barbaros Hayreddin Paşa', 'Turgut Reis', 'Seydi Ali Reis'], a: 1, tier: 1, era: 'Yükselme', year: '1538', figure: 'Barbaros Hayreddin Paşa', story: 'Barbaros Hayreddin Paşa, Haçlı donanmasını yenerek Akdeniz’de Osmanlı üstünlüğünü kurdu.' },
+          { q: 'Yeniçeri Ocağı hangi olayla kaldırılmıştır?', o: ['Kabakçı Mustafa', 'Vaka-i Hayriye', '31 Mart', 'Bab-ı Ali Baskını'], a: 1, tier: 1, era: 'Dağılma', year: '1826', figure: 'II. Mahmud', story: 'II. Mahmud 1826’da Vaka-i Hayriye ile Yeniçeri Ocağı’nı kaldırıp Asakir-i Mansure’yi kurdu.' },
+          { q: 'Tanzimat Fermanı hangi padişah döneminde ilan edilmiştir?', o: ['II. Mahmud', 'Abdülmecid', 'Abdülaziz', 'II. Abdülhamid'], a: 1, tier: 1, era: 'Dağılma', year: '1839', figure: 'Abdülmecid', story: 'Gülhane Hatt-ı Hümayunu ile can, mal ve namus güvenliği yasal güvence altına alındı.' },
+          { q: 'Osmanlı’da ilk anayasa olan Kanun-i Esasi hangi yılda ilan edilmiştir?', o: ['1856', '1876', '1908', '1909'], a: 1, tier: 2, era: 'Meşrutiyet', year: '1876', figure: 'II. Abdülhamid', story: '1876’da ilan edilen Kanun-i Esasi ile I. Meşrutiyet dönemi ve Mebusan Meclisi açıldı.' },
+          { q: 'Kitab-ı Bahriye adlı denizcilik eserinin yazarı kimdir?', o: ['Katip Çelebi', 'Piri Reis', 'Evliya Çelebi', 'Matrakçı Nasuh'], a: 1, tier: 2, era: 'Yükselme', year: '1521', figure: 'Piri Reis', story: 'Piri Reis, Akdeniz kıyılarını ve haritacılık bilgisini Kitab-ı Bahriye’de sistematik olarak derledi.' },
+          { q: 'Karlofça Antlaşması hangi yılda imzalanmıştır?', o: ['1683', '1699', '1718', '1774'], a: 1, tier: 2, era: 'Gerileme', year: '1699', figure: 'II. Mustafa', story: '1699 Karlofça Antlaşması, Osmanlı’nın Orta Avrupa’da ilk kez geniş çaplı toprak kaybettiği anlaşmadır.' },
+          { q: 'Lale Devri hangi antlaşma ile sona ermiştir?', o: ['Pasarofça', 'Patrona Halil İsyanı', 'Belgrad', 'Küçük Kaynarca'], a: 1, tier: 2, era: 'Gerileme', year: '1730', figure: 'III. Ahmed', story: '1730 Patrona Halil İsyanı ile Lale Devri sona erdi ve I. Mahmud tahta çıktı.' },
+          { q: 'Nizam-ı Cedid ordusunu kuran padişah kimdir?', o: ['I. Abdülhamid', 'III. Selim', 'IV. Mustafa', 'II. Mahmud'], a: 1, tier: 2, era: 'Gerileme', year: '1793', figure: 'III. Selim', story: 'III. Selim Avrupa tarzında talim gören Nizam-ı Cedid ordusunu ve yeni mali kaynakları oluşturdu.' },
+          { q: 'Sened-i İttifak hangi padişah döneminde imzalanmıştır?', o: ['III. Selim', 'II. Mahmud', 'Abdülmecid', 'Abdülaziz'], a: 1, tier: 3, era: 'Dağılma', year: '1808', figure: 'Alemdar Mustafa Paşa', story: '1808 Sened-i İttifak ile ayanlar padişahın otoritesini tanırken merkeziyetçi reformların zemini tartışıldı.' },
+          { q: 'Osmanlı’da ilk resmi gazete olan Takvim-i Vekayi hangi yılda çıktı?', o: ['1826', '1831', '1840', '1860'], a: 1, tier: 3, era: 'Dağılma', year: '1831', figure: 'II. Mahmud', story: '1831’de yayımlanan Takvim-i Vekayi, devlet kararlarının ve haberlerin kamuya duyurulmasını sağladı.' },
+          { q: 'Mecelle-i Ahkam-ı Adliyye’nin başkanlığını yürüten devlet adamı kimdir?', o: ['Mithat Paşa', 'Ahmet Cevdet Paşa', 'Ali Paşa', 'Keçecizade Fuad Paşa'], a: 1, tier: 3, era: 'Dağılma', year: '1877', figure: 'Ahmet Cevdet Paşa', story: 'Ahmet Cevdet Paşa başkanlığındaki heyet, İslam hukukunu modern kanun maddeleri halinde derledi.' }
+        ];
+
+        const records = [
+          { era: 'Kuruluş', figure: 'Osman Gazi', event: 'Koyunhisar Zaferi', year: '1302', tier: 1 },
+          { era: 'Kuruluş', figure: 'Orhan Gazi', event: 'İznik’in Fethi', year: '1331', tier: 1 },
+          { era: 'Kuruluş', figure: 'I. Murad', event: 'I. Kosova Muharebesi', year: '1389', tier: 1 },
+          { era: 'Yükselme', figure: 'II. Bayezid', event: 'İnebahtı Deniz Seferi', year: '1499', tier: 2 },
+          { era: 'Yükselme', figure: 'Kanuni Sultan Süleyman', event: 'Belgrad’ın Fethi', year: '1521', tier: 1 },
+          { era: 'Yükselme', figure: 'Kanuni Sultan Süleyman', event: 'Mohaç Meydan Muharebesi', year: '1526', tier: 1 },
+          { era: 'Yükselme', figure: 'Sokullu Mehmed Paşa', event: 'Don-Volga Kanal Projesi', year: '1569', tier: 3 },
+          { era: 'Duraklama', figure: 'II. Osman', event: 'Hotin Seferi', year: '1621', tier: 2 },
+          { era: 'Duraklama', figure: 'IV. Murad', event: 'Bağdat’ın Fethi', year: '1638', tier: 2 },
+          { era: 'Duraklama', figure: 'Köprülü Fazıl Ahmed Paşa', event: 'Uyvar Seferi', year: '1663', tier: 3 },
+          { era: 'Gerileme', figure: 'I. Mahmud', event: 'Hendesehane’nin Açılması', year: '1734', tier: 2 },
+          { era: 'Gerileme', figure: 'I. Abdülhamid', event: 'Küçük Kaynarca Sonrası Düzenlemeler', year: '1774', tier: 3 },
+          { era: 'Dağılma', figure: 'Abdülaziz', event: 'Düyun-ı Umumiye Öncesi Maliye', year: '1863', tier: 3 },
+          { era: 'Meşrutiyet', figure: 'II. Abdülhamid', event: 'Hicaz Demiryolu Projesi', year: '1900', tier: 2 },
+          { era: 'Meşrutiyet', figure: 'Enver Paşa', event: 'Bab-ı Ali Baskını', year: '1913', tier: 3 }
+        ];
+
+        const pool = [];
+        const seenTexts = new Set();
+        const add = (item) => {
+          const key = String(item.q || '').trim().toLowerCase();
+          if (!key || seenTexts.has(key)) return;
+          seenTexts.add(key);
+          pool.push({ id: pool.length + 1, ...item });
+        };
+
+        seeds.forEach(add);
+
+        let idx = 0;
+        while (pool.length < 120) {
+          const rec = records[idx % records.length];
+          const mode = idx % 3;
+          let q, o, a;
+          if (mode === 0) {
+            q = `Arşiv Kaydı #${idx + 1}: "${rec.event}" hangi Osmanlı dönemine aittir?`;
+            o = [rec.era, 'Selçuklu', 'Bizans', 'Memlük'];
+            a = 0;
+          } else if (mode === 1) {
+            q = `Sicil Kaydı #${idx + 1}: "${rec.event}" (${rec.year}) hangi isimle anılır?`;
+            o = [rec.figure, 'III. Mustafa', 'V. Murad', 'II. İzzeddin'];
+            a = 0;
+          } else {
+            q = `Takvim Kaydı #${idx + 1}: ${rec.figure} dönemindeki "${rec.event}" hangi yıldadır?`;
+            o = [rec.year, '1453', '1699', '1878'];
+            a = 0;
+          }
+          const shift = idx % 4;
+          const rotated = o.map((_, i) => o[(i + shift) % 4]);
+          add({
+            q,
+            o: rotated,
+            a: (a - shift + 4) % 4,
+            tier: rec.tier,
+            era: rec.era,
+            year: rec.year,
+            figure: rec.figure,
+            story: `${rec.figure} döneminde gerçekleşen ${rec.event} (${rec.year}), Osmanlı ${rec.era} döneminin arşiv kayıtlarında önemli yer tutar.`
+          });
+          idx += 1;
+        }
+        return pool.slice(0, 120);
+      }
+
+      const POOL = buildQuestionPool();
+
+      const state = {
+        phase: 'lobby', // lobby | playing | locked | revealing | story | ended
+        unlimited: SafeStorage.get(KEYS.mode) === 'unlimited',
+        presetIdx: Math.max(0, PRESETS.findIndex((p) => p.id === SafeStorage.get(KEYS.preset))),
+        level: 0,
+        q: null,
+        usedInRun: new Set(),
+        selected: null,
+        eliminated: new Set(),
+        usedLifelines: { fifty: false, phone: false, audience: false, switchQ: false },
+        jokerLock: false,
+        outcome: null,
+        revealId: null,
+        toastId: null
+      };
+
+      function getSeenIds() {
+        try {
+          const raw = SafeStorage.get(KEYS.seen);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed.filter((n) => Number.isInteger(n)) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveSeenIds(ids) {
+        SafeStorage.set(KEYS.seen, JSON.stringify(Array.from(new Set(ids))));
+      }
+
+      function updateVoiceBtn() {
+        const btn = $('btnStoryVoice');
+        if (!btn) return;
+        const on = VoiceFX.isAutoStory();
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.classList.toggle('btn-mode-active', on);
+        btn.textContent = on ? '🗣️ Hikaye Sesi: Açık' : '🔇 Hikaye Sesi: Kapalı';
+      }
+
+      function updateDiag() {
+        const seen = getSeenIds();
+        const unseen = POOL.filter((item) => !seen.includes(item.id)).length;
+        if ($('poolStatus')) $('poolStatus').textContent = `${unseen}/${POOL.length} Yeni Soru`;
+        if ($('statTotal')) $('statTotal').textContent = String(POOL.length);
+        if ($('statUnseen')) $('statUnseen').textContent = String(unseen);
+        if ($('diagPool')) $('diagPool').textContent = `Havuz: ${unseen}/${POOL.length} Yeni • Faz: ${state.phase}`;
+        if ($('diagStorage')) $('diagStorage').textContent = SafeStorage.ok ? 'Depolama: localStorage Aktif' : 'Depolama: Bellek Modu';
+        if ($('diagVoice')) $('diagVoice').textContent = `${AudioFX.getStatus()} • ${VoiceFX.getStatus()}`;
+      }
+
+      function pickQuestionForLevel(levelIdx) {
+        let seen = getSeenIds();
+        const desiredTier = levelIdx < 4 ? 1 : levelIdx < 8 ? 2 : 3;
+
+        let candidates = POOL.filter((item) => item.tier === desiredTier && !seen.includes(item.id) && !state.usedInRun.has(item.id));
+        if (!candidates.length) {
+          candidates = POOL.filter((item) => !seen.includes(item.id) && !state.usedInRun.has(item.id));
+        }
+        if (!candidates.length) {
+          seen = [];
+          saveSeenIds([]);
+          toast('120 soruluk havuz tamamlandı, yeni tur için sıfırlandı.');
+          candidates = POOL.filter((item) => !state.usedInRun.has(item.id));
+          if (!candidates.length) {
+            state.usedInRun.clear();
+            candidates = POOL.slice();
+          }
+        }
+
+        const picked = candidates[Math.floor(Math.random() * candidates.length)];
+        state.usedInRun.add(picked.id);
+        seen.push(picked.id);
+        saveSeenIds(seen);
+        updateDiag();
+        return picked;
+      }
+
+      function applyPreset() {
+        const preset = PRESETS[state.presetIdx] || PRESETS[0];
+        document.body.dataset.preset = preset.id;
+        SafeStorage.set(KEYS.preset, preset.id);
+        if ($('btnPreset')) $('btnPreset').textContent = `📺 Sahne: ${preset.label}`;
+      }
+
+      function updateModeBtn() {
+        const btn = $('btnMode');
+        if (btn) {
+          btn.setAttribute('aria-pressed', state.unlimited ? 'true' : 'false');
+          btn.classList.toggle('btn-mode-active', state.unlimited);
+          btn.textContent = state.unlimited ? '♾️ Mod: Sınırsız Joker' : '♾️ Mod: Normal';
+        }
+        updateLifelineUI();
+      }
+
+      function updateLifelineUI() {
+        const active = state.phase === 'playing' && !state.jokerLock;
+        const tag = state.unlimited ? ' ∞' : '';
+        const map = [
+          ['ll5050', '50:50', state.usedLifelines.fifty],
+          ['llPhone', '📞 Telefon', state.usedLifelines.phone],
+          ['llAudience', '👥 Cumhur %', state.usedLifelines.audience],
+          ['llSwitch', '🔁 Değiştir', state.usedLifelines.switchQ]
+        ];
+        map.forEach(([id, label, used]) => {
+          const el = $(id);
+          if (!el) return;
+          el.disabled = !active || (!state.unlimited && used);
+          el.textContent = `${label}${tag}`;
+        });
+      }
+
+      function armUnlimitedCooldown() {
+        if (!state.unlimited) return;
+        state.jokerLock = true;
+        updateLifelineUI();
+        setTimeout(() => {
+          state.jokerLock = false;
+          updateLifelineUI();
+        }, 400);
+      }
+
+      function getSafeAmount() {
+        let safe = 0;
+        for (let i = 0; i < state.level; i++) {
+          if (LADDER[i] && LADDER[i].safe) safe = LADDER[i].amount;
+        }
+        return safe;
+      }
+
+      function fmtTL(n) {
+        return `${Number(n || 0).toLocaleString('tr-TR')} ₺`;
+      }
+
+      function renderLadder() {
+        const list = $('ladderList');
+        if (!list) return;
+        list.innerHTML = '';
+        LADDER.forEach((step, i) => {
+          const li = document.createElement('li');
+          li.className = 'ladder-item';
+          if (i === state.level) li.classList.add('active');
+          else if (i < state.level) li.classList.add('cleared');
+          if (step.safe && i !== state.level) li.classList.add('safe');
+          li.innerHTML = `<span>${i + 1}. ${step.safe ? '★ ' : ''}Basamak</span><span>${step.label}</span>`;
+          list.appendChild(li);
+        });
+        if ($('safeText')) $('safeText').textContent = `Baraj: ${fmtTL(getSafeAmount())}`;
+      }
+
+      function clearReveal() {
+        clearTimeout(state.revealId);
+        state.revealId = null;
+      }
+
+      function renderQuestion(keepBox = false) {
+        state.phase = 'playing';
+        state.selected = null;
+        state.outcome = null;
+        state.eliminated.clear();
+
+        if ($('lockBar')) $('lockBar').classList.add('hidden');
+        if ($('storyCard')) $('storyCard').classList.add('hidden');
+        if ($('storyBody')) $('storyBody').classList.remove('hidden');
+        if ($('btnToggleStory')) $('btnToggleStory').textContent = 'Gizle';
+        if (!keepBox && $('lifelineBox')) $('lifelineBox').classList.add('hidden');
+
+        const step = LADDER[state.level] || LADDER[0];
+        if ($('qMeta')) $('qMeta').textContent = `Soru ${state.level + 1} / ${LADDER.length} • ${state.q.era}`;
+        if ($('qPrize')) $('qPrize').textContent = step.label;
+        if ($('qText')) $('qText').textContent = state.q.q;
+
+        const grid = $('optionsGrid');
+        if (grid) {
+          Array.from(grid.querySelectorAll('.opt-btn')).forEach((btn, i) => {
+            btn.disabled = false;
+            btn.className = 'opt-btn';
+            const label = btn.querySelector('.opt-label');
+            if (label) label.textContent = state.q.o[i] || '';
+          });
+        }
+
+        renderLadder();
+        updateLifelineUI();
+        updateDiag();
+      }
+
+      function selectOption(idx) {
+        if (state.phase !== 'playing' && state.phase !== 'locked') return;
+        if (state.eliminated.has(idx)) return;
+        AudioFX.unlock();
+        AudioFX.click();
+        state.selected = idx;
+        state.phase = 'locked';
+        const grid = $('optionsGrid');
+        if (grid) {
+          Array.from(grid.querySelectorAll('.opt-btn')).forEach((b, i) => b.classList.toggle('selected', i === idx));
+        }
+        const keys = ['A', 'B', 'C', 'D'];
+        if ($('lockSub')) $('lockSub').textContent = `${keys[idx]} şıkkı seçildi. Onaylamak için Kilitle'ye basın.`;
+        if ($('lockBar')) $('lockBar').classList.remove('hidden');
+        updateLifelineUI();
+      }
+
+      function cancelLock() {
+        if (state.phase !== 'locked') return;
+        AudioFX.click();
+        state.selected = null;
+        state.phase = 'playing';
+        if ($('lockBar')) $('lockBar').classList.add('hidden');
+        const grid = $('optionsGrid');
+        if (grid) Array.from(grid.querySelectorAll('.opt-btn')).forEach((b) => b.classList.remove('selected'));
+        updateLifelineUI();
+      }
+
+      function confirmLock() {
+        if (state.phase !== 'locked' || state.selected === null || !state.q) return;
+        clearReveal();
+        state.phase = 'revealing';
+        if ($('lockBar')) $('lockBar').classList.add('hidden');
+        updateLifelineUI();
+        AudioFX.lock();
+
+        const chosen = state.selected;
+        const correct = state.q.a;
+        const grid = $('optionsGrid');
+        const btns = grid ? Array.from(grid.querySelectorAll('.opt-btn')) : [];
+        btns.forEach((b) => { b.disabled = true; });
+
+        state.revealId = setTimeout(() => {
+          btns.forEach((b, i) => {
+            b.classList.remove('selected');
+            if (i === correct) b.classList.add('correct');
+            if (i === chosen && chosen !== correct) b.classList.add('wrong');
+          });
+
+          const isCorrect = chosen === correct;
+          if (isCorrect) AudioFX.correct();
+          else AudioFX.wrong();
+
+          state.outcome = {
+            isCorrect,
+            correct,
+            won: (LADDER[state.level] || LADDER[0]).amount,
+            safe: getSafeAmount()
+          };
+          showStoryCard();
+        }, 650);
+      }
+
+      function showStoryCard() {
+        state.phase = 'story';
+        const keys = ['A', 'B', 'C', 'D'];
+        const ok = Boolean(state.outcome && state.outcome.isCorrect);
+        const badge = $('storyBadge');
+        if (badge) {
+          badge.textContent = ok ? `✓ Doğru • ${(LADDER[state.level] || LADDER[0]).label}` : `✕ Yanlış • Doğru: ${keys[state.outcome.correct]}`;
+          badge.className = `badge ${ok ? 'badge-ok' : 'badge-bad'}`;
+        }
+
+        if ($('storyText')) $('storyText').textContent = state.q.story;
+        if ($('storyTags')) {
+          $('storyTags').innerHTML = `
+            <span class="story-tag">🏛️ Dönem: ${state.q.era}</span>
+            <span class="story-tag">📅 Tarih: ${state.q.year}</span>
+            <span class="story-tag">👑 Kişi: ${state.q.figure || 'Osmanlı Arşivi'}</span>
+          `;
+        }
+
+        const isLastWin = ok && state.level === LADDER.length - 1;
+        if ($('btnNext')) {
+          $('btnNext').textContent = isLastWin ? 'Büyük Ödülü Al →' : (!ok ? 'Sonuç Ekranı →' : 'Sonraki Soru →');
+        }
+        if ($('storyCard')) $('storyCard').classList.remove('hidden');
+        VoiceFX.speakStory(state.q.story, { auto: true });
+        updateLifelineUI();
+        updateDiag();
+      }
+
+      function nextAfterStory() {
+        if (state.phase !== 'story' || !state.outcome) return;
+        VoiceFX.stop();
+        AudioFX.click();
+        const o = state.outcome;
+        if (o.isCorrect) {
+          if (state.level === LADDER.length - 1) {
+            AudioFX.fanfare();
+            finishGame('BÜYÜK ÖDÜL', '1.000.000 ₺’lik tüm basamakları tamamladınız.', o.won, false);
+          } else {
+            state.level += 1;
+            state.q = pickQuestionForLevel(state.level);
+            renderQuestion(false);
+          }
+        } else {
+          finishGame('ELENDİNİZ', 'Baraj ödülünüz korundu.', o.safe, true);
+        }
+      }
+
+      function finishGame(badge, reason, amount, isBad) {
+        clearReveal();
+        VoiceFX.stop();
+        state.phase = 'ended';
+        if ($('gameScreen')) $('gameScreen').classList.add('hidden');
+        if ($('lobbyScreen')) $('lobbyScreen').classList.add('hidden');
+        if ($('endScreen')) $('endScreen').classList.remove('hidden');
+        if ($('endBadge')) {
+          $('endBadge').textContent = badge;
+          $('endBadge').className = `badge ${isBad ? 'badge-bad' : 'badge-ok'}`;
+        }
+        if ($('endReason')) $('endReason').textContent = reason;
+        if ($('endPrize')) $('endPrize').textContent = fmtTL(amount);
+        updateDiag();
+      }
+
+      function startGame() {
+        clearReveal();
+        VoiceFX.stop();
+        AudioFX.unlock();
+        state.level = 0;
+        state.usedInRun.clear();
+        state.usedLifelines = { fifty: false, phone: false, audience: false, switchQ: false };
+        state.jokerLock = false;
+        state.q = pickQuestionForLevel(0);
+        if ($('lobbyScreen')) $('lobbyScreen').classList.add('hidden');
+        if ($('endScreen')) $('endScreen').classList.add('hidden');
+        if ($('gameScreen')) $('gameScreen').classList.remove('hidden');
+        AudioFX.joker();
+        renderQuestion(false);
+      }
+
+      function showLifelineBox(text) {
+        const box = $('lifelineBox');
+        if (!box) return;
+        box.textContent = text;
+        box.classList.remove('hidden');
+      }
+
+      function use5050() {
+        if (state.phase !== 'playing' || state.jokerLock || !state.q) return;
+        if (!state.unlimited && state.usedLifelines.fifty) return;
+        state.usedLifelines.fifty = true;
+        AudioFX.joker();
+        const wrong = [0, 1, 2, 3].filter((i) => i !== state.q.a).sort(() => Math.random() - 0.5).slice(0, 2);
+        const grid = $('optionsGrid');
+        if (grid) {
+          const btns = Array.from(grid.querySelectorAll('.opt-btn'));
+          wrong.forEach((i) => {
+            state.eliminated.add(i);
+            if (btns[i]) {
+              btns[i].classList.add('eliminated');
+              btns[i].disabled = true;
+            }
+          });
+        }
+        showLifelineBox('50:50 Jokeri: İki yanlış şık elendi.');
+        armUnlimitedCooldown();
+      }
+
+      function usePhone() {
+        if (state.phase !== 'playing' || state.jokerLock || !state.q) return;
+        if (!state.unlimited && state.usedLifelines.phone) return;
+        state.usedLifelines.phone = true;
+        AudioFX.joker();
+        const keys = ['A', 'B', 'C', 'D'];
+        const active = [0, 1, 2, 3].filter((i) => !state.eliminated.has(i));
+        const pick = Math.random() < 0.82 ? state.q.a : (active[Math.floor(Math.random() * active.length)] ?? state.q.a);
+        showLifelineBox(`📞 Telefon Jokeri: "Arşiv notlarına göre ${keys[pick]} şıkkı öne çıkıyor."`);
+        armUnlimitedCooldown();
+      }
+
+      function useAudience() {
+        if (state.phase !== 'playing' || state.jokerLock || !state.q) return;
+        if (!state.unlimited && state.usedLifelines.audience) return;
+        state.usedLifelines.audience = true;
+        AudioFX.joker();
+        const keys = ['A', 'B', 'C', 'D'];
+        const active = [0, 1, 2, 3].filter((i) => !state.eliminated.has(i));
+        const votes = [0, 0, 0, 0];
+        let rem = 100;
+        const main = Math.min(rem, 52 + Math.floor(Math.random() * 22));
+        votes[state.q.a] = main;
+        rem -= main;
+        const others = active.filter((i) => i !== state.q.a);
+        others.forEach((idx, i) => {
+          if (i === others.length - 1) votes[idx] = rem;
+          else {
+            const part = Math.floor(Math.random() * (rem + 1));
+            votes[idx] = part;
+            rem -= part;
+          }
+        });
+        showLifelineBox(`👥 Cumhur Oylaması: ${active.map((i) => `${keys[i]}: %${votes[i]}`).join(' | ')}`);
+        armUnlimitedCooldown();
+      }
+
+      function useSwitch() {
+        if (state.phase !== 'playing' || state.jokerLock) return;
+        if (!state.unlimited && state.usedLifelines.switchQ) return;
+        state.usedLifelines.switchQ = true;
+        AudioFX.joker();
+        state.q = pickQuestionForLevel(state.level);
+        showLifelineBox('🔁 Soru Değiştirme: Yeni Osmanlı tarihi sorusu getirildi.');
+        armUnlimitedCooldown();
+        renderQuestion(true);
+      }
+
+      function bindEvents() {
+        document.addEventListener('pointerdown', () => AudioFX.unlock(), { passive: true });
+
+        $('btnStart')?.addEventListener('click', startGame);
+        $('btnAgain')?.addEventListener('click', startGame);
+
+        $('btnWalk')?.addEventListener('click', () => {
+          if (state.phase !== 'playing' && state.phase !== 'locked') return;
+          const amount = state.level === 0 ? 0 : LADDER[state.level - 1].amount;
+          finishGame('ÇEKİLDİNİZ', 'Kendi isteğinizle yarışmadan çekildiniz.', amount, false);
+        });
+
+        $('btnMode')?.addEventListener('click', () => {
+          AudioFX.unlock();
+          state.unlimited = !state.unlimited;
+          SafeStorage.set(KEYS.mode, state.unlimited ? 'unlimited' : 'normal');
+          if (state.unlimited) {
+            state.usedLifelines = { fifty: false, phone: false, audience: false, switchQ: false };
+            state.jokerLock = false;
+            toast('Sınırsız Joker Modu aktif!');
+          } else {
+            toast('Normal Mod aktif.');
+          }
+          AudioFX.joker();
+          updateModeBtn();
+        });
+
+        $('btnPreset')?.addEventListener('click', () => {
+          AudioFX.unlock();
+          state.presetIdx = (state.presetIdx + 1) % PRESETS.length;
+          applyPreset();
+          AudioFX.click();
+        });
+
+        $('btnSound')?.addEventListener('click', () => {
+          const on = AudioFX.toggle();
+          if ($('btnSound')) $('btnSound').textContent = on ? '🔊 Ses Açık' : '🔇 Ses Kapalı';
+        });
+
+        $('btnStoryVoice')?.addEventListener('click', () => {
+          AudioFX.unlock();
+          const on = VoiceFX.toggleAutoStory();
+          toast(on ? 'Otomatik hikaye sesi açıldı.' : 'Otomatik hikaye sesi kapatıldı.');
+        });
+
+        $('btnStopVoice')?.addEventListener('click', () => {
+          VoiceFX.stop();
+          toast('Sesli okuma durduruldu.');
+        });
+
+        $('btnReadQuestion')?.addEventListener('click', () => {
+          AudioFX.unlock();
+          if (state.q) VoiceFX.speakQuestion(state.q);
+        });
+
+        $('btnReadStory')?.addEventListener('click', () => {
+          AudioFX.unlock();
+          if (state.q) VoiceFX.speakStory(state.q.story, { force: true });
+        });
+
+        $('btnResetPool')?.addEventListener('click', () => {
+          VoiceFX.stop();
+          saveSeenIds([]);
+          state.usedInRun.clear();
+          updateDiag();
+          AudioFX.click();
+          toast('Soru havuzu sıfırlandı.');
+        });
+
+        const grid = $('optionsGrid');
+        if (grid) {
+          Array.from(grid.querySelectorAll('.opt-btn')).forEach((btn) => {
+            btn.addEventListener('click', () => selectOption(Number(btn.dataset.idx)));
+          });
+        }
+
+        $('btnCancelLock')?.addEventListener('click', cancelLock);
+        $('btnConfirmLock')?.addEventListener('click', confirmLock);
+        $('btnNext')?.addEventListener('click', nextAfterStory);
+
+        $('btnToggleStory')?.addEventListener('click', () => {
+          const body = $('storyBody');
+          const btn = $('btnToggleStory');
+          if (!body || !btn) return;
+          const hidden = body.classList.toggle('hidden');
+          btn.textContent = hidden ? 'Göster' : 'Gizle';
+        });
+
+        $('ll5050')?.addEventListener('click', use5050);
+        $('llPhone')?.addEventListener('click', usePhone);
+        $('llAudience')?.addEventListener('click', useAudience);
+        $('llSwitch')?.addEventListener('click', useSwitch);
+
+        document.addEventListener('keydown', (e) => {
+          const k = String(e.key || '').toLowerCase();
+          if (state.phase === 'story' && (k === 'enter' || e.key === ' ')) {
+            e.preventDefault();
+            nextAfterStory();
+            return;
+          }
+          if (state.phase === 'playing' || state.phase === 'locked') {
+            if (k === 'a' || k === '1') selectOption(0);
+            else if (k === 'b' || k === '2') selectOption(1);
+            else if (k === 'c' || k === '3') selectOption(2);
+            else if (k === 'd' || k === '4') selectOption(3);
+            else if (k === 'enter' && state.phase === 'locked') { e.preventDefault(); confirmLock(); }
+            else if (k === 'escape' && state.phase === 'locked') cancelLock();
+          } else if (state.phase === 'ended' && k === 'r') {
+            startGame();
+          }
+        });
+      }
+
+      function init() {
+        applyPreset();
+        updateModeBtn();
+        updateVoiceBtn();
+        if ($('btnSound')) $('btnSound').textContent = AudioFX.isEnabled() ? '🔊 Ses Açık' : '🔇 Ses Kapalı';
+        updateDiag();
+        bindEvents();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
